@@ -1,0 +1,115 @@
+<div class="login-container">
+  <div class="card animate-fade-in glass login-card">
+    <div class="login-header">
+      <img src="assets/LOGO.png" alt="Logo UCSS" class="login-logo">
+      <p>Sistema de Comedor Universitario</p>
+    </div>
+
+    <form (submit)="onLogin($event)">
+      <div class="input-group">
+        <label class="input-label" for="codigo">Código Institucional</label>
+        <input 
+          type="text" 
+          id="codigo" 
+          name="codigo" 
+          class="input-field" 
+          [(ngModel)]="codigo" 
+          required 
+          placeholder="Ej: 202012345 o admin"
+        />
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="contrasena">Contraseña</label>
+        <input 
+          type="password" 
+          id="contrasena" 
+          name="contrasena" 
+          class="input-field" 
+          [(ngModel)]="contrasena" 
+          required 
+          placeholder="Tu contraseña"
+        />
+      </div>
+
+      <div *ngIf="errorMessage" class="error-msg">
+        {{ errorMessage }}
+      </div>
+
+      <button type="submit" class="btn btn-primary login-btn" [disabled]="loading">
+        <span *ngIf="!loading">Ingresar al Sistema</span>
+        <span *ngIf="loading">Verificando...</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<style>
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url('/assets/imagen_de_fondo.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  padding: 1rem;
+}
+
+/* Optional overlay to make the login card more readable against the image */
+.login-container::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 0;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 2.5rem 2rem;
+  z-index: 1;
+}
+
+.login-logo {
+  max-width: 200px;
+  height: auto;
+  margin-bottom: 1rem;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.login-header h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.login-header p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.875rem;
+  font-size: 1rem;
+}
+
+.error-msg {
+  color: #EF4444;
+  font-size: 0.875rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  background: rgba(239, 68, 68, 0.1);
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+}
+</style>

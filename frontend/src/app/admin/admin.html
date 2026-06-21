@@ -1,0 +1,308 @@
+<div class="admin-layout animate-fade-in">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>👑 Panel Admin</h2>
+      <span class="user-badge">{{ usuario?.codigo }}</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn" [class.active]="vistaActual === 'dashboard'" (click)="cambiarVista('dashboard')">
+        📊 Dashboard
+      </button>
+      <button class="nav-btn" [class.active]="vistaActual === 'catalogo'" (click)="cambiarVista('catalogo')">
+        📝 Catálogo
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-outline btn-block" (click)="cerrarSesion()">Salir</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Dashboard -->
+    <div class="dashboard-section" *ngIf="vistaActual === 'dashboard' && metrics">
+    <h3 class="section-title">📊 Analíticas Comerciales y Técnicas</h3>
+    
+    <div class="metrics-grid">
+      <div class="card metric-card">
+        <div class="metric-icon">💰</div>
+        <div class="metric-data">
+          <h4>Ingresos Totales</h4>
+          <span class="value">S/ {{ metrics.ingresosTotales | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div class="card metric-card">
+        <div class="metric-icon">📦</div>
+        <div class="metric-data">
+          <h4>Órdenes Exitosas</h4>
+          <span class="value">{{ metrics.volumenOrdenes }}</span>
+        </div>
+      </div>
+
+      <div class="card metric-card">
+        <div class="metric-icon">⚡</div>
+        <div class="metric-data">
+          <h4>Latencia Backend Java</h4>
+          <span class="value">{{ metrics.latenciaMs }} ms</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card top-platos-card">
+      <h4>🏆 Top 3 Platos Más Vendidos</h4>
+      <div class="top-list" *ngIf="metrics.topPlatos?.length > 0">
+        <div class="top-item" *ngFor="let item of metrics.topPlatos; let i = index">
+          <span class="rank">#{{ i + 1 }}</span>
+          <span class="name">{{ item.nombre }}</span>
+          <span class="qty">{{ item.cantidad }} vendidos</span>
+        </div>
+      </div>
+      <p *ngIf="metrics.topPlatos?.length === 0" class="text-muted">Aún no hay ventas registradas.</p>
+    </div>
+  </div>
+
+  <!-- CRUD Platos -->
+  <div class="crud-section" *ngIf="vistaActual === 'catalogo'">
+    <div class="crud-header">
+      <h3 class="section-title">📝 Gestión del Catálogo</h3>
+      <div class="header-actions" style="display: flex; gap: 1rem; align-items: center;">
+        <select class="input-field select-sm" [(ngModel)]="filtroTipo">
+          <option value="TODOS">Todos</option>
+          <option value="MENU">Menús</option>
+          <option value="ENTRADA">Entradas</option>
+          <option value="BEBIDA">Bebidas</option>
+        </select>
+        <button class="btn btn-primary" (click)="abrirFormularioNuevo()">+ Nuevo Elemento</button>
+      </div>
+    </div>
+
+    <div class="card table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Tipo</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Precio</th>
+            <th>Variantes Fijas</th>
+            <th>Mostrar</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let plato of platosFiltrados">
+            <td>{{ plato.idPlato }}</td>
+            <td><span class="tag" [ngClass]="'tag-' + plato.tipo">{{ plato.tipo }}</span></td>
+            <td>{{ plato.nombre }}</td>
+            <td><span class="tag">{{ plato.categoria }}</span></td>
+            <td>S/ {{ plato.precio | number:'1.2-2' }}</td>
+            <td>{{ plato.variantesFijas }}</td>
+            <td>
+              <button class="btn-icon" (click)="toggleMostrar(plato)" [title]="plato.mostrar ? 'Ocultar' : 'Mostrar'">
+                {{ plato.mostrar ? '👁️' : '👁️‍🗨️' }}
+              </button>
+            </td>
+            <td class="actions-cell">
+              <button class="btn btn-sm btn-secondary" (click)="abrirFormularioEdicion(plato)">Editar</button>
+              <button class="btn btn-sm btn-danger" (click)="eliminarPlato(plato.idPlato)">Eliminar</button>
+            </td>
+          </tr>
+          <tr *ngIf="platos.length === 0">
+            <td colspan="6" class="text-center">No hay platos registrados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  </main>
+</div>
+
+<!-- Modal Formulario CRUD -->
+<div class="modal-overlay" *ngIf="mostrarFormulario">
+  <div class="card modal-content animate-fade-in">
+    <h3>{{ esEdicion ? 'Editar Elemento' : 'Nuevo Elemento' }}</h3>
+    
+    <form (submit)="guardarPlato(); $event.preventDefault()">
+      <div class="input-group">
+        <label class="input-label">Tipo</label>
+        <select class="input-field" (change)="onTipoChange($event)" [(ngModel)]="platoActual.tipo" name="tipoReq" required>
+          <option value="MENU">Menú Principal</option>
+          <option value="ENTRADA">Entrada</option>
+          <option value="BEBIDA">Bebida</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Nombre</label>
+        <input type="text" class="input-field" [(ngModel)]="platoActual.nombre" name="nombre" required>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Descripción</label>
+        <textarea class="input-field" [(ngModel)]="platoActual.descripcion" name="descripcion" rows="3"></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="input-group">
+          <label class="input-label">Precio (S/)</label>
+          <input type="number" step="0.01" class="input-field" [(ngModel)]="platoActual.precio" name="precio" [disabled]="platoActual.tipo !== 'MENU'" [required]="platoActual.tipo === 'MENU'">
+        </div>
+        
+        <div class="input-group">
+          <label class="input-label">Categoría</label>
+          <select class="input-field" (change)="onCategoriaChange($event)" [ngModel]="esNuevaCategoria ? 'NUEVA' : platoActual.categoria" name="categoriaSelect" required>
+            <option value="" disabled>Seleccione una categoría</option>
+            <option *ngFor="let cat of categoriasUnicas" [value]="cat">{{ cat }}</option>
+            <option value="NUEVA">+ Agregar nueva categoría</option>
+          </select>
+          <input *ngIf="esNuevaCategoria" type="text" class="input-field mt-2" [(ngModel)]="nuevaCategoriaNombre" name="nuevaCategoria" placeholder="Nombre de la nueva categoría" required>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Variantes Fijas (Separadas por "/")</label>
+        <input type="text" class="input-field" [(ngModel)]="platoActual.variantesFijas" name="variantes" placeholder="Ej: pecho/pierna o 'ninguna'">
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Imagen del Plato</label>
+        <input type="file" class="input-field file-input" accept="image/*" (change)="onFileChange($event)">
+        <div class="img-preview" *ngIf="platoActual.imagen">
+          <img [src]="platoActual.imagen" alt="Vista previa">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" (click)="cerrarFormulario()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+.admin-layout {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: var(--card-bg, white);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 2rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.sidebar-nav {
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.nav-btn {
+  background: transparent;
+  border: none;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.nav-btn:hover, .nav-btn.active {
+  background: var(--background);
+  color: var(--primary);
+}
+
+.sidebar-footer {
+  padding: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.main-content {
+  padding: 2rem;
+  overflow-y: auto;
+  max-height: 100vh;
+}
+
+.header-nav { display: none; } /* Hide the old top nav */
+
+.tag-MENU { background: #E0E7FF; color: #4338CA; }
+.tag-ENTRADA { background: #DCFCE7; color: #15803D; }
+.tag-BEBIDA { background: #FEF9C3; color: #A16207; }
+
+.user-badge {
+  background: var(--primary); color: white; padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full); font-size: 0.875rem; display: inline-block; margin-top: 0.5rem;
+}
+
+.section-title { margin-bottom: 1.5rem; color: var(--text-main); font-size: 1.25rem; }
+
+.metrics-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;
+}
+
+.metric-card {
+  display: flex; align-items: center; gap: 1.5rem;
+}
+.metric-icon { font-size: 2.5rem; }
+.metric-data h4 { font-size: 0.875rem; color: var(--text-muted); font-weight: 500; }
+.metric-data .value { font-size: 1.75rem; font-weight: 700; color: var(--text-main); }
+
+.top-platos-card { margin-bottom: 3rem; }
+.top-list { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.top-item {
+  display: flex; align-items: center; gap: 1rem; padding: 0.75rem;
+  background: var(--background); border-radius: var(--radius-md);
+}
+.rank { font-weight: 700; color: var(--primary); font-size: 1.25rem; }
+.name { flex: 1; font-weight: 500; }
+.qty { color: var(--text-muted); font-size: 0.875rem; }
+
+.crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+
+.table-container { overflow-x: auto; padding: 0; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+.data-table th { background: var(--background); font-weight: 600; font-size: 0.875rem; color: var(--text-muted); text-transform: uppercase; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover { background: #F8FAFC; }
+
+.tag { background: #E2E8F0; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.75rem; }
+.actions-cell { display: flex; gap: 0.5rem; }
+.btn-sm { padding: 0.25rem 0.75rem; font-size: 0.875rem; }
+.btn-danger { background: white; color: #EF4444; border: 1px solid #EF4444; }
+.btn-danger:hover { background: #FEF2F2; }
+
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; z-index: 50;
+}
+.modal-content { max-width: 500px; width: 90%; }
+.modal-content h3 { margin-bottom: 1.5rem; color: var(--primary); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem; }
+.text-center { text-align: center; }
+.mt-2 { margin-top: 0.5rem; }
+.btn-icon { background: none; border: none; font-size: 1.25rem; cursor: pointer; transition: transform 0.2s; }
+.btn-icon:hover { transform: scale(1.1); }
+.file-input { padding: 0.5rem; }
+.img-preview { margin-top: 1rem; max-width: 150px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); }
+.img-preview img { width: 100%; height: auto; display: block; }
+</style>

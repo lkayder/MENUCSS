@@ -1,0 +1,156 @@
+<div class="container animate-fade-in">
+  <div class="header-nav">
+    <h2>🍳 Panel de Cocina - Tablero de Pedidos</h2>
+    <div class="user-info">
+      <span class="user-badge">{{ usuario?.codigo }}</span>
+      <button class="btn btn-outline" (click)="cerrarSesion()">Salir</button>
+    </div>
+  </div>
+
+  <div class="kanban-board">
+    
+    <!-- Columna: Recibidos -->
+    <div class="kanban-col">
+      <div class="col-header bg-recibidos">
+        <h3>📥 Recibidos ({{ ordenesRecibidas.length }})</h3>
+      </div>
+      <div class="col-body">
+        <div class="card order-card" *ngFor="let o of ordenesRecibidas">
+          <div class="order-header">
+            <strong>{{ o.codigoPedido }}</strong>
+            <span class="text-xs text-muted">{{ o.fechaCreacion | date:'shortTime' }}</span>
+          </div>
+          
+          <div class="order-details">
+            <div class="combo-item" *ngFor="let det of o.detalles; let i = index">
+              <span class="combo-title">Combo #{{ i + 1 }} (x{{ det.cantidad }})</span>
+              <ul class="combo-list text-sm">
+                <li *ngIf="det.entrada">- {{ det.entrada.nombre }}</li>
+                <li>- {{ det.menu.nombre }} <span *ngIf="det.varianteSeleccionada">({{ det.varianteSeleccionada }})</span></li>
+                <li *ngIf="det.bebida">- {{ det.bebida.nombre }}</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="order-actions">
+            <button class="btn btn-primary btn-sm btn-block" (click)="cambiarEstado(o, 'En_proceso')">▶️ Empezar a Preparar</button>
+            <button class="btn btn-outline-danger btn-sm btn-block mt-2" (click)="cancelarOrden(o.idOrden)">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna: Preparándose -->
+    <div class="kanban-col">
+      <div class="col-header bg-proceso">
+        <h3>🔥 Preparándose ({{ ordenesEnProceso.length }})</h3>
+      </div>
+      <div class="col-body">
+        <div class="card order-card" *ngFor="let o of ordenesEnProceso">
+          <div class="order-header">
+            <strong>{{ o.codigoPedido }}</strong>
+            <span class="text-xs text-muted">{{ o.fechaCreacion | date:'shortTime' }}</span>
+          </div>
+          
+          <div class="order-details">
+            <div class="combo-item" *ngFor="let det of o.detalles; let i = index">
+              <span class="combo-title">Combo #{{ i + 1 }} (x{{ det.cantidad }})</span>
+              <ul class="combo-list text-sm">
+                <li *ngIf="det.entrada">- {{ det.entrada.nombre }}</li>
+                <li>- {{ det.menu.nombre }} <span *ngIf="det.varianteSeleccionada">({{ det.varianteSeleccionada }})</span></li>
+                <li *ngIf="det.bebida">- {{ det.bebida.nombre }}</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="order-actions">
+            <button class="btn btn-success btn-sm btn-block" (click)="cambiarEstado(o, 'Lista_para_entrega')">✅ Listo para Entrega</button>
+            <button class="btn btn-outline-danger btn-sm btn-block mt-2" (click)="cancelarOrden(o.idOrden)">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna: Listo para entrega -->
+    <div class="kanban-col">
+      <div class="col-header bg-listo">
+        <h3>🛍️ Listo para entrega ({{ ordenesListas.length }})</h3>
+      </div>
+      <div class="col-body">
+        <div class="card order-card" *ngFor="let o of ordenesListas">
+          <div class="order-header">
+            <strong>{{ o.codigoPedido }}</strong>
+            <span class="text-xs text-muted">{{ o.fechaCreacion | date:'shortTime' }}</span>
+          </div>
+          
+          <div class="order-details">
+            <div class="combo-item" *ngFor="let det of o.detalles; let i = index">
+              <span class="combo-title">Combo #{{ i + 1 }} (x{{ det.cantidad }})</span>
+            </div>
+            <p class="text-xs text-muted">El pedido ya fue preparado.</p>
+          </div>
+          
+          <div class="order-actions">
+            <button class="btn btn-secondary btn-sm btn-block" (click)="entregarOrden(o)">🧹 Entregado / Limpiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+.header-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.user-info { display: flex; align-items: center; gap: 1rem; }
+.user-badge { background: var(--primary); color: white; padding: 0.25rem 0.75rem; border-radius: var(--radius-full); font-size: 0.875rem; }
+
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  min-height: 70vh;
+  align-items: start;
+}
+
+.kanban-col {
+  background: var(--background);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+.col-header { padding: 1rem; color: white; text-align: center; }
+.col-header h3 { font-size: 1.1rem; margin: 0; }
+
+.bg-recibidos { background: #3b82f6; } /* Blue */
+.bg-proceso { background: #f59e0b; } /* Orange */
+.bg-listo { background: #10b981; } /* Green */
+
+.col-body { padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; flex: 1; }
+
+.order-card { padding: 1.25rem; border-left: 4px solid transparent; transition: transform 0.2s; }
+.kanban-col:nth-child(1) .order-card { border-left-color: #3b82f6; }
+.kanban-col:nth-child(2) .order-card { border-left-color: #f59e0b; }
+.kanban-col:nth-child(3) .order-card { border-left-color: #10b981; }
+
+.order-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px dashed var(--border); padding-bottom: 0.5rem; }
+.order-header strong { font-size: 1.25rem; color: var(--primary); }
+
+.order-details { margin-bottom: 1rem; }
+.combo-item { margin-bottom: 0.75rem; }
+.combo-title { font-weight: 600; display: block; margin-bottom: 0.25rem; color: var(--text-main); }
+.combo-list { list-style: none; padding-left: 0.5rem; margin: 0; color: var(--text-muted); }
+.combo-list li { margin-bottom: 0.25rem; }
+
+.order-actions { margin-top: auto; }
+.btn-block { width: 100%; }
+.mt-2 { margin-top: 0.5rem; }
+
+@media (max-width: 1024px) {
+  .kanban-board { grid-template-columns: 1fr; }
+  .kanban-col { max-height: none; }
+}
+</style>
